@@ -7,6 +7,7 @@ import { existsSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { Image } from '@beamcloud/beam-js';
+import { daytonaSandboxOptions } from '../../sandbox/daytona-options.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
@@ -106,6 +107,8 @@ export const OCI_PARTICIPANTS: Record<string, OciParticipantSpec> = {
   // --- 'image': create() takes the OCI ref directly ---
   'run-cloud': { mechanism: 'image', resolve: image({ templateId: REFERENCE_IMAGE }) },
   arker: { mechanism: 'image', resolve: image() },
+  // Sprites S2: create({ image }) -> config.image_url (needs the org's custom-images feature).
+  sprites: { mechanism: 'image', resolve: image() },
   // groundbox turns a public Docker image into a disk at create.
   groundbox: { mechanism: 'image', resolve: image() },
   // tangle's create() sends `image` as its `environment` (a container image ref).
@@ -124,7 +127,18 @@ export const OCI_PARTICIPANTS: Record<string, OciParticipantSpec> = {
   },
   createos: { mechanism: 'image', resolve: image() },
   // The Daytona v2 adapter builds and boots the requested registry image.
-  daytona: { mechanism: 'image', resolve: image() },
+  // resolveOciParticipants replaces the shared sandboxOptions, so keep the
+  // CPU pin, 1h lifetime and idle cleanup that other Daytona suites use.
+  daytona: {
+    mechanism: 'image',
+    resolve: () => {
+      const { templateId: _templateId, resources: _resources, ...shared } = daytonaSandboxOptions();
+      return {
+        sandboxOptions: { ...shared, image: REFERENCE_IMAGE },
+        imageRef: REFERENCE_IMAGE,
+      };
+    },
+  },
   // givemeanode requires a digest-pinned ref — resolved by the materialize script.
   sfcompute: { mechanism: 'image', resolve: artifact('sfcompute', (ref) => ({ image: ref })) },
   // boxlite's create() boots an OCI `image` ref directly.

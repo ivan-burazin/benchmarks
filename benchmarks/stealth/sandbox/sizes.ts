@@ -134,9 +134,11 @@ export const PROVIDER_SIZE_OPTIONS: Record<string, Partial<Record<MarketSize, Re
     xlarge: { shape: 's-8vcpu-16gb', ephemeralDiskMb: 61440 },
   },
 
-  // Sprites sizes via CreateSpriteRequest.config {cpus, ram_mb} — the
-  // adapter passes provider options straight into the create body.
-  sprites: allTiers((c, m) => ({ config: { cpus: c, ram_mb: m } })),
+  // Sprites S2 sizes via CreateSpriteRequest.config {max_cpus, max_ram_gb};
+  // the adapter passes provider options straight into the create body. The
+  // older {cpus, ram_mb} was silently ignored, so every tier ran on the
+  // default size. v1 Sprites ignore both.
+  sprites: allTiers((c, m) => ({ config: { max_cpus: c, max_ram_gb: m / 1024 } })),
   // CodeSandbox VM tiers map 1:1 onto the market sizes.
   codesandbox: {
     small: { vmTier: VMTier.Pico },
@@ -243,6 +245,12 @@ export const PROVIDER_SIZE_OPTIONS: Record<string, Partial<Record<MarketSize, Re
   // Kubi has one size, 4 vCPU / 8 GiB (market large, the adapter's default);
   // every other tier is unsupported.
   kubi: { small: null, medium: null, large: {}, xlarge: null },
+  // Offstage has one fixed Apple-silicon macOS shape (8+ vCPU / 16 GiB) and
+  // accepts no sizeClass (no CPU/memory/disk create fields). It matches market
+  // xlarge only; smaller tiers are unsupported because cpu.bench.ts normalizes
+  // per-vCPU throughput by the tier's nominal vCPU count, so running the same
+  // Mac under a smaller tier would inflate its per-vCPU score.
+  offstage: { small: null, medium: null, large: null, xlarge: {} },
   // LithosBox sizeClass sm/md/lg/xl are exactly 1/2, 2/4, 4/8 and 8/16 (vCPU/GiB).
   lithosbox: { small: { sizeClass: 'sm' }, medium: { sizeClass: 'md' }, large: { sizeClass: 'lg' }, xlarge: { sizeClass: 'xl' } },
   // BoxLite defaults to node:22-alpine (no bash); pass Debian node:22 so bash

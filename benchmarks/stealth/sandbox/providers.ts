@@ -89,6 +89,14 @@ export function amberCompute(options: { user?: string } = {}) {
   return amber({ apiKey: process.env.AMBER_API_KEY!, network: 'public', ...options });
 }
 
+/**
+ * Sprites' compute config, shared so a suite can add options (such as `user`)
+ * without copying the rest of it.
+ */
+export function spritesCompute(options: { user?: string } = {}) {
+  return sprites({ apiKey: process.env.SPRITES_TOKEN!, ...options });
+}
+
 export const providers: ProviderConfig[] = [
   // --- Direct mode (provider SDK packages) ---
   {
@@ -320,7 +328,10 @@ export const providers: ProviderConfig[] = [
   {
     name: 'promigence',
     requiredEnvVars: ['PROMIGENCE_API_KEY'],
-    createCompute: () => promigence({ apiKey: process.env.PROMIGENCE_API_KEY! }),
+    // The benchmark account's session limit covers a 24-hour sandbox, so the provider declares
+    // its 24-hour lifetime here. Without it the declared maximum is the pay-as-you-go hour, and
+    // the soak requests a 1-hour box that cannot reach its 24-hour check.
+    createCompute: () => promigence({ apiKey: process.env.PROMIGENCE_API_KEY!, lifetimePlan: 'dedicated' }),
   },
   {
     name: 'miosa',
@@ -414,7 +425,7 @@ export const providers: ProviderConfig[] = [
   {
     name: 'sprites',
     requiredEnvVars: ['SPRITES_TOKEN'],
-    createCompute: () => sprites({ apiKey: process.env.SPRITES_TOKEN! }),
+    createCompute: () => spritesCompute(),
   },
   {
     name: 'styne',
